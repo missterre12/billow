@@ -1,0 +1,13 @@
+project_id = "strukpintar"
+
+[functions.scan-receipt]
+verify_jwt = true
+
+[functions.parse-text]
+verify_jwt = true
+
+[functions.ask]
+verify_jwt = true
+
+[functions.ingest]
+verify_jwt = false

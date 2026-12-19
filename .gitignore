@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+*.tsbuildinfo
+
+# secrets & lokal
+token-access.txt
+NOTES.md
+ss-tutor/
+supabase/.temp/
+docs/
