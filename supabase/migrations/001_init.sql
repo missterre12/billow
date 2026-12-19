@@ -1,4 +1,4 @@
--- StrukPintar / 영수증 똑똑이 — database schema
+-- Billow — database schema
 -- Run once in the Supabase SQL editor (or `supabase db push`).
 -- Anonymous sign-in: every row belongs to auth.uid().
 

@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { callFn, type ReceiptDraft } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
-import { imageToBase64, money, saveReceipt } from "../lib/util";
+import { Link } from "react-router-dom";
+import { friendlyError, imageToBase64, money, saveReceipt } from "../lib/util";
 
 export default function Scan() {
     const { t, cat, reason, locale } = useT();
@@ -15,21 +16,27 @@ export default function Scan() {
     const [savedMsg, setSavedMsg] = useState<string | null>(null);
     const startedAt = useRef(0);
     const [aiSeconds, setAiSeconds] = useState<number | null>(null);
+    const [stage, setStage] = useState<"stageUpload" | "stageRead" | "stageCheck">("stageUpload");
+    const lastFile = useRef<File | undefined>(undefined);
 
     async function onFile(f: File | undefined) {
         if (!f) return;
+        lastFile.current = f;
         setError(null); setDraft(null); setSavedMsg(null);
         startedAt.current = performance.now();
         setPreview(URL.createObjectURL(f));
         setBusy(true);
+        setStage("stageUpload");
+        const timers = [setTimeout(() => setStage("stageRead"), 1200), setTimeout(() => setStage("stageCheck"), 6000)];
         try {
             const img = await imageToBase64(f);
             const d = await callFn<ReceiptDraft>("scan-receipt", { image: img.base64, mimeType: img.mimeType });
             setAiSeconds((performance.now() - startedAt.current) / 1000);
             setDraft(d);
-        } catch (e: any) {
-            setError(e.message ?? String(e));
+        } catch (e) {
+            setError(friendlyError(e, t));
         } finally {
+            timers.forEach(clearTimeout);
             setBusy(false);
         }
     }
@@ -48,8 +55,8 @@ export default function Scan() {
             await saveReceipt(draft, Math.round(ms));
             setSavedMsg(`${t("saved")} · ${(ms / 1000).toFixed(1)} ${t("seconds")}`);
             setDraft(null); setPreview(null);
-        } catch (e: any) {
-            setError(e.message ?? String(e));
+        } catch (e) {
+            setError(friendlyError(e, t));
         } finally {
             setBusy(false);
         }
@@ -68,8 +75,14 @@ export default function Scan() {
                     📷 {busy ? t("reading") : t("takePhoto")}
                 </button>
             )}
-            {savedMsg && <p className="ok">✓ {savedMsg}</p>}
-            {error && <p className="error">{error}</p>}
+            {busy && !draft && <p className="stage">{t(stage)}</p>}
+            {savedMsg && <p className="ok">✓ {savedMsg} · <Link to="/">{t("viewHome")}</Link></p>}
+            {error && (
+                <div className="error">
+                    <p style={{ margin: "0 0 8px" }}>{error}</p>
+                    {lastFile.current && <button className="ghost small" onClick={() => onFile(lastFile.current)}>{t("retry")}</button>}
+                </div>
+            )}
             {preview && <img className="preview" src={preview} alt="" />}
 
             {draft && (

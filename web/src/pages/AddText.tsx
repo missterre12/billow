@@ -2,7 +2,7 @@ import { useState } from "react";
 import { callFn, type TextTxDraft } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
-import { money, saveTextTx } from "../lib/util";
+import { friendlyError, money, saveTextTx } from "../lib/util";
 
 type Src = "manual" | "email" | "sms";
 
@@ -23,7 +23,7 @@ export default function AddText() {
             const r = await callFn<{ is_financial: boolean; transactions: TextTxDraft[] }>("parse-text", { text, source });
             setDrafts(r.transactions);
             setNotFinancial(!r.is_financial || r.transactions.length === 0);
-        } catch (e: any) { setError(e.message ?? String(e)); }
+        } catch (e) { setError(friendlyError(e, t)); }
         finally { setBusy(false); }
     }
 
@@ -34,7 +34,7 @@ export default function AddText() {
             for (const d of drafts) await saveTextTx(d);
             setSavedMsg(`${t("saved")} (${drafts.length})`);
             setDrafts(null); setText("");
-        } catch (e: any) { setError(e.message ?? String(e)); }
+        } catch (e) { setError(friendlyError(e, t)); }
         finally { setBusy(false); }
     }
 
@@ -55,7 +55,12 @@ export default function AddText() {
             <button className="primary" disabled={busy || !text.trim()} onClick={analyze}>
                 {busy ? t("reading") : t("analyze")}
             </button>
-            {error && <p className="error">{error}</p>}
+            {error && (
+                <div className="error">
+                    <p style={{ margin: "0 0 8px" }}>{error}</p>
+                    <button className="ghost small" onClick={analyze}>{t("retry")}</button>
+                </div>
+            )}
             {savedMsg && <p className="ok">✓ {savedMsg}</p>}
             {notFinancial && <p className="muted">{t("notFinancial")}</p>}
 

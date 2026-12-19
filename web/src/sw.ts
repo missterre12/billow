@@ -14,7 +14,7 @@ self.addEventListener("push", (event) => {
     let data: { title?: string; body?: string; url?: string } = {};
     try { data = event.data?.json() ?? {}; } catch { data = { body: event.data?.text() }; }
     event.waitUntil(
-        self.registration.showNotification(data.title ?? "StrukPintar", {
+        self.registration.showNotification(data.title ?? "Billow", {
             body: data.body ?? "",
             icon: "/icon-192.png",
             badge: "/icon-192.png",

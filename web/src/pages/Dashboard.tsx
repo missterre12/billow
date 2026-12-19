@@ -3,7 +3,10 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recha
 import { supabase, type Tx } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { useSettings } from "../lib/settings";
-import { currentMonth, money, monthRange, shiftMonth } from "../lib/util";
+import { Link } from "react-router-dom";
+import { currentMonth, money, monthRange, seedDemoData, shiftMonth } from "../lib/util";
+
+interface PriceRow { normalized_name: string; store: string | null; purchased_on: string | null; unit_price: number | null; currency: string; }
 
 interface ItemRow { transaction_id: string; normalized_name: string; quantity: number; line_total: number; }
 
@@ -18,9 +21,12 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     const [items, setItems] = useState<ItemRow[]>([]);
     const [open, setOpen] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [prices, setPrices] = useState<PriceRow[]>([]);
 
     async function load() {
         setLoading(true);
+        supabase.from("price_history").select("*").order("purchased_on", { ascending: true }).limit(1000)
+            .then(({ data }) => setPrices(((data ?? []) as PriceRow[]).map((r) => ({ ...r, unit_price: r.unit_price === null ? null : Number(r.unit_price) }))));
         const { start, end } = monthRange(month);
         const { data } = await supabase.from("transactions").select("*")
             .gte("occurred_on", start).lte("occurred_on", end)
@@ -51,6 +57,25 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
         const others = Object.entries(per).filter(([c]) => c !== main);
         return { mainT, others, chart };
     }, [txs, cat, main]);
+
+    // Products whose latest price is higher than the one before (same currency), biggest rise first.
+    const priceUps = useMemo(() => {
+        const map = new Map<string, PriceRow[]>();
+        for (const r of prices) {
+            if (!r.unit_price || r.unit_price <= 0) continue;
+            const k = `${r.normalized_name}|${r.currency}`;
+            map.set(k, [...(map.get(k) ?? []), r]);
+        }
+        return [...map.values()]
+            .filter((l) => l.length > 1)
+            .map((l) => {
+                const a = l[l.length - 2], b = l[l.length - 1];
+                return { name: b.normalized_name, currency: b.currency, from: a.unit_price!, to: b.unit_price!, store: b.store, pct: ((b.unit_price! - a.unit_price!) / a.unit_price!) * 100 };
+            })
+            .filter((x) => x.pct >= 1)
+            .sort((x, y) => y.pct - x.pct)
+            .slice(0, 2);
+    }, [prices]);
 
     async function remove(id: string) {
         if (!confirm(t("confirmDelete"))) return;
@@ -90,6 +115,18 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                 </div>
             )}
 
+            {priceUps.length > 0 && (
+                <section className="card">
+                    <h3>📈 {t("priceUps")}</h3>
+                    {priceUps.map((p) => (
+                        <div key={p.name} className="row between small item-line">
+                            <span>{p.name}{p.store ? ` · ${p.store}` : ""}</span>
+                            <span className="out">{money(p.from, p.currency, locale)} → {money(p.to, p.currency, locale)} ▲{p.pct.toFixed(0)}%</span>
+                        </div>
+                    ))}
+                </section>
+            )}
+
             {totals.chart.length > 0 && (
                 <section className="card">
                     <h3>{t("byCategory")} ({main})</h3>
@@ -108,7 +145,14 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
 
             <section className="card">
                 <h3>{t("transactions")}</h3>
-                {loading ? <p className="muted">…</p> : txs.length === 0 ? <p className="muted">{t("empty")}</p> : (
+                {loading ? <><div className="skeleton" /><div className="skeleton" /><div className="skeleton" /></> : txs.length === 0 ? (
+                    <div className="onboard">
+                        <b>{t("tagline")}</b>
+                        <p className="muted small">{t("empty")}</p>
+                        <Link to="/scan"><button className="primary" style={{ width: "100%" }}>📷 {t("scanFirst")}</button></Link>
+                        <button className="ghost" onClick={async () => { await seedDemoData(); load(); }}>{t("loadDemo")}</button>
+                    </div>
+                ) : (
                     <ul className="txs">
                         {txs.map((x) => (
                             <li key={x.id}>

@@ -71,7 +71,9 @@ function App() {
     return (
         <div className="app">
             <header><h1>🧾 {t("appName")}</h1></header>
-            {error ? <p className="error page">{error}</p> : !ready ? <p className="muted page">…</p> : (
+            {error ? <p className="error page">{error}</p> : !ready ? (
+                <div className="splash"><img src="/icon-192.png" alt="" /><b>{t("appName")}</b><span className="muted">{t("tagline")}</span></div>
+            ) : (
                 <SettingsProvider><Shell /></SettingsProvider>
             )}
         </div>

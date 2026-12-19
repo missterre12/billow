@@ -1,4 +1,4 @@
-# StrukPintar · 영수증 똑똑이 (MVP)
+# Billow (MVP)
 
 Web app (PWA) keuangan pribadi yang bisa di-install di HP. Bahasa: Indonesia, 한국어, English.
 

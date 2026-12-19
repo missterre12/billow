@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { callFn } from "../lib/supabase";
 import { useT } from "../lib/i18n";
+import { friendlyError } from "../lib/util";
 
 const SUGGESTIONS = {
     id: ["Bulan ini habis berapa buat jajan?", "Bulan ini lebih boros di mana dibanding bulan lalu?", "Barang apa yang harganya naik?", "Ringkas uang masuk dan keluar bulan ini"],
@@ -20,7 +21,7 @@ export default function Ask() {
         try {
             const r = await callFn<{ answer: string }>("ask", { question });
             setAnswer(r.answer);
-        } catch (e: any) { setError(e.message ?? String(e)); }
+        } catch (e) { setError(friendlyError(e, t)); }
         finally { setBusy(false); }
     }
 
@@ -34,7 +35,12 @@ export default function Ask() {
             <button className="primary" disabled={busy || !q.trim()} onClick={() => ask(q)}>
                 {busy ? t("thinking") : t("ask")}
             </button>
-            {error && <p className="error">{error}</p>}
+            {error && (
+                <div className="error">
+                    <p style={{ margin: "0 0 8px" }}>{error}</p>
+                    <button className="ghost small" onClick={() => ask(q)}>{t("retry")}</button>
+                </div>
+            )}
             {answer && <section className="card answer">{answer}</section>}
         </div>
     );

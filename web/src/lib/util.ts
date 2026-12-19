@@ -146,3 +146,71 @@ function urlBase64ToUint8Array(base64: string) {
     const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
+
+/** Turns a raw error into a short message the user can act on (technical detail stays in the console). */
+export function friendlyError(e: unknown, t: (k: "errNetwork" | "errBusy" | "errNotReceipt" | "errGeneric") => string) {
+    const msg = String((e as any)?.message ?? e ?? "");
+    console.error(e);
+    if (/429|quota|rate|resource.?exhausted|overload|503/i.test(msg)) return t("errBusy");
+    if (/failed to fetch|network|timeout|timed out|load failed/i.test(msg)) return t("errNetwork");
+    if (/not a receipt|no receipt|unreadable|doc_type/i.test(msg)) return t("errNotReceipt");
+    return t("errGeneric");
+}
+
+const DEMO = "demo:";
+
+function daysAgo(n: number) {
+    return new Date(Date.now() + 9 * 3600_000 - n * 86400_000).toISOString().slice(0, 10);
+}
+
+/** Fills the account with sample receipts/emails so every screen has something to show. */
+export async function seedDemoData() {
+    type L = [raw: string, name: string, cat: string, qty: number, unit: number];
+    const receipts: { store: string; ago: number; lines: L[] }[] = [
+        { store: "Emart", ago: 24, lines: [["서울우유1L", "Seoul Milk 1L", "groceries", 1, 2980], ["신라면5입", "Shin Ramyun 5pk", "groceries", 1, 4200], ["계란30구", "Eggs 30pcs", "groceries", 1, 7500]] },
+        { store: "GS25", ago: 17, lines: [["서울우)흰우유1L", "Seoul Milk 1L", "groceries", 1, 3450], ["츄파춥스", "Chupa Chups", "snacks_drinks", 3, 700], ["코카콜라500", "Coca-Cola 500ml", "snacks_drinks", 2, 2000]] },
+        { store: "Emart", ago: 9, lines: [["서울우유1L", "Seoul Milk 1L", "groceries", 1, 3150], ["계란30구", "Eggs 30pcs", "groceries", 1, 8200], ["신라면5입", "Shin Ramyun 5pk", "groceries", 1, 4200]] },
+        { store: "GS25", ago: 4, lines: [["서울우)흰우유1L", "Seoul Milk 1L", "groceries", 1, 3450], ["신라면컵", "Shin Ramyun Cup", "snacks_drinks", 2, 1300], ["새우깡", "Saewookkang", "snacks_drinks", 1, 1700]] },
+        { store: "Coupang", ago: 2, lines: [["계란30구", "Eggs 30pcs", "groceries", 1, 9100], ["세제", "Laundry detergent", "household", 1, 12900]] },
+    ];
+    for (const r of receipts) {
+        const date = daysAgo(r.ago);
+        const total = r.lines.reduce((s, l) => s + l[3] * l[4], 0);
+        const { data: rc, error: e1 } = await supabase.from("receipts").insert({
+            store: r.store, purchased_on: date, total, currency: "KRW", raw_text: "__demo__",
+            validation: { review_reasons: [], items_sum: total, duration_ms: 0 },
+        }).select("id").single();
+        if (e1) throw e1;
+        const cats: Record<string, number> = {};
+        for (const l of r.lines) cats[l[2]] = (cats[l[2]] ?? 0) + l[3] * l[4];
+        const main = Object.entries(cats).sort((a, b) => b[1] - a[1])[0][0];
+        const { data: tx, error: e2 } = await supabase.from("transactions").insert({
+            occurred_on: date, direction: "out", amount: total, currency: "KRW", merchant: r.store,
+            category: main, source: "receipt", note: `${DEMO} ${r.lines.map((l) => l[1]).join(", ")}`,
+            receipt_id: rc.id, needs_review: false, review_reasons: [],
+        }).select("id").single();
+        if (e2) throw e2;
+        const { error: e3 } = await supabase.from("items").insert(r.lines.map((l) => ({
+            receipt_id: rc.id, transaction_id: tx.id, raw_name: l[0], normalized_name: l[1], category: l[2],
+            unit_price: l[4], quantity: l[3], line_total: l[3] * l[4], currency: "KRW", store: r.store, purchased_on: date,
+        })));
+        if (e3) throw e3;
+    }
+    const others = [
+        { ago: 12, direction: "in", amount: 800000, merchant: "Part-time", category: "income_salary", source: "manual", note: "gaji part-time" },
+        { ago: 14, direction: "out", amount: 17000, merchant: "Netflix", category: "subscriptions", source: "email", note: "Monthly subscription" },
+        { ago: 8, direction: "out", amount: 84500, merchant: "관리비", category: "rent_housing", source: "manual", note: "Maintenance fee" },
+        { ago: 5, direction: "out", amount: 23400, merchant: "Coupang", category: "shopping", source: "email", note: "Order confirmation" },
+        { ago: 1, direction: "out", amount: 12500, merchant: "Cafe Onion", category: "eating_out", source: "sms", note: "Card payment" },
+    ];
+    const { error } = await supabase.from("transactions").insert(others.map((o) => ({
+        occurred_on: daysAgo(o.ago), direction: o.direction, amount: o.amount, currency: "KRW", merchant: o.merchant,
+        category: o.category, source: o.source, note: `${DEMO} ${o.note}`, needs_review: false, review_reasons: [],
+    })));
+    if (error) throw error;
+}
+
+export async function clearDemoData() {
+    await supabase.from("receipts").delete().eq("raw_text", "__demo__");
+    await supabase.from("transactions").delete().like("note", `${DEMO}%`);
+}

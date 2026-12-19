@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { SUPABASE_URL, supabase } from "../lib/supabase";
 import { LANGS, useT, type Lang } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
-import { enablePush, pushIsOn } from "../lib/util";
+import { clearDemoData, enablePush, friendlyError, pushIsOn, seedDemoData } from "../lib/util";
 
 function appsScript(endpoint: string, token: string) {
-    return `// StrukPintar — Gmail auto-import (paste into script.google.com, run setup() once)
+    return `// Billow — Gmail auto-import (paste into script.google.com, run setup() once)
 const ENDPOINT = '${endpoint}';
 const TOKEN = '${token}';
 const DONE = 'strukpintar-done';
@@ -129,6 +129,12 @@ export default function Settings() {
         navigator.clipboard.writeText(text).then(() => { setCopied(what); setTimeout(() => setCopied(null), 1500); });
     }
 
+    const [demoMsg, setDemoMsg] = useState<string | null>(null);
+    async function runDemo(fn: () => Promise<void>) {
+        setDemoMsg("…");
+        try { await fn(); setDemoMsg(t("demoDone")); } catch (e) { setDemoMsg(friendlyError(e, t)); }
+    }
+
     const token = settings?.ingest_token ?? "…";
     const smsBody = `{"token":"${token}","source":"sms","text":"<message>"}`;
 
@@ -147,6 +153,16 @@ export default function Settings() {
                         {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                     </select>
                 </div>
+            </section>
+
+            <section className="card">
+                <h3>🧪 {t("demoTitle")}</h3>
+                <p className="muted small">{t("demoHint")}</p>
+                <div className="row gap">
+                    <button className="primary" onClick={() => runDemo(seedDemoData)}>{t("loadDemo")}</button>
+                    <button className="ghost" onClick={() => runDemo(clearDemoData)}>{t("clearDemo")}</button>
+                </div>
+                {demoMsg && <p className="small muted">{demoMsg}</p>}
             </section>
 
             <section className="card">

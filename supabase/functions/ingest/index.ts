@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
 
         // "Test notification" button in Settings: push only, nothing saved.
         if (body.test === true) {
-            const r = await pushToUser(admin, userId, { title: "🔔 StrukPintar", body: "Test OK ✓", url: "/" });
+            const r = await pushToUser(admin, userId, { title: "🔔 Billow", body: "Test OK ✓", url: "/" });
             return json({ status: "test", ...r });
         }
         if (!text || typeof text !== "string") return json({ error: "text required" }, 400);

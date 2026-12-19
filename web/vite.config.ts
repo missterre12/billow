@@ -13,8 +13,8 @@ export default defineConfig({
             injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg}"] },
             includeAssets: ["icon.svg", "apple-touch-icon.png"],
             manifest: {
-                name: "StrukPintar · 영수증 똑똑이",
-                short_name: "StrukPintar",
+                name: "Billow",
+                short_name: "Billow",
                 description: "Scan receipts and money emails, see where your money goes.",
                 theme_color: "#0f766e",
                 background_color: "#f6f7f9",

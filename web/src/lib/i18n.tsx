@@ -10,7 +10,8 @@ export const LANGS: { code: Lang; label: string }[] = [
 type Entry = Record<Lang, string>;
 
 const dict = {
-    appName: { id: "StrukPintar", ko: "영수증 똑똑이", en: "StrukPintar" },
+    appName: { id: "Billow", ko: "빌로우", en: "Billow" },
+    tagline: { id: "Semua uangmu, tercatat sendiri.", ko: "내 돈의 흐름, 알아서 기록.", en: "Your money flow, recorded for you." },
     navHome: { id: "Beranda", ko: "홈", en: "Home" },
     navScan: { id: "Scan", ko: "스캔", en: "Scan" },
     navAdd: { id: "Catat", ko: "입력", en: "Add" },
@@ -98,6 +99,22 @@ const dict = {
     gmailSteps: { id: "Gmail (Google Apps Script)", ko: "Gmail (Google Apps Script)", en: "Gmail (Google Apps Script)" },
     smsSteps: { id: "SMS", ko: "문자(SMS)", en: "SMS" },
     newTx: { id: "Transaksi baru otomatis", ko: "자동으로 새 거래 기록", en: "New transaction recorded" },
+    scanFirst: { id: "Scan struk pertamamu", ko: "첫 영수증 스캔하기", en: "Scan your first receipt" },
+    loadDemo: { id: "Isi data contoh", ko: "샘플 데이터 채우기", en: "Load sample data" },
+    clearDemo: { id: "Hapus data contoh", ko: "샘플 데이터 삭제", en: "Remove sample data" },
+    demoTitle: { id: "Data contoh", ko: "샘플 데이터", en: "Sample data" },
+    demoHint: { id: "Untuk mencoba atau demo. Bisa dihapus kapan saja.", ko: "체험·시연용이에요. 언제든 지울 수 있어요.", en: "For trying out or demos. Remove any time." },
+    demoDone: { id: "Selesai ✓", ko: "완료 ✓", en: "Done ✓" },
+    priceUps: { id: "Harga naik terakhir", ko: "최근 오른 가격", en: "Recent price increases" },
+    retry: { id: "Coba lagi", ko: "다시 시도", en: "Try again" },
+    viewHome: { id: "Lihat di Beranda", ko: "홈에서 보기", en: "View on Home" },
+    errNetwork: { id: "Koneksi bermasalah. Cek internet lalu coba lagi.", ko: "연결에 문제가 있어요. 인터넷을 확인하고 다시 시도해 주세요.", en: "Connection problem. Check your internet and try again." },
+    errBusy: { id: "AI sedang sibuk (kuota habis sementara). Tunggu sebentar lalu coba lagi.", ko: "AI가 바빠요(일시적 한도 초과). 잠시 후 다시 시도해 주세요.", en: "The AI is busy (temporary quota limit). Wait a moment and try again." },
+    errNotReceipt: { id: "Gambar tidak terbaca sebagai struk. Coba foto lebih terang dan lurus.", ko: "영수증으로 읽히지 않았어요. 밝고 똑바로 다시 찍어 주세요.", en: "Couldn't read this as a receipt. Try a brighter, straighter photo." },
+    errGeneric: { id: "Terjadi kesalahan. Coba lagi sebentar lagi.", ko: "문제가 생겼어요. 잠시 후 다시 시도해 주세요.", en: "Something went wrong. Please try again shortly." },
+    stageUpload: { id: "Mengunggah foto…", ko: "사진 올리는 중…", en: "Uploading photo…" },
+    stageRead: { id: "AI membaca barang…", ko: "AI가 품목을 읽는 중…", en: "AI is reading items…" },
+    stageCheck: { id: "Memeriksa total…", ko: "합계 확인 중…", en: "Checking the total…" },
 } satisfies Record<string, Entry>;
 
 export type Key = keyof typeof dict;
