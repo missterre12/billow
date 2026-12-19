@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "../components/Icon";
 import { SUPABASE_URL, supabase } from "../lib/supabase";
 import { LANGS, useT, type Lang } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
@@ -156,7 +157,7 @@ export default function Settings() {
             </section>
 
             <section className="card">
-                <h3>🧪 {t("demoTitle")}</h3>
+                <h3 className="h-icon"><Icon name="flask" size={18} /> {t("demoTitle")}</h3>
                 <p className="muted small">{t("demoHint")}</p>
                 <div className="row gap">
                     <button className="primary" onClick={() => runDemo(seedDemoData)}>{t("loadDemo")}</button>
@@ -169,8 +170,8 @@ export default function Settings() {
                 <h3>{t("customCategories")}</h3>
                 {custom.map((c) => (
                     <div key={c.id} className="row between small item-line">
-                        <span>{c.kind === "in" ? "💰" : "💸"} {c.name}</span>
-                        <button className="ghost small" onClick={() => removeCategory(c.id)}>✕</button>
+                        <span><Icon name={c.kind === "in" ? "arrowDown" : "arrowUp"} size={14} className={"icon " + (c.kind === "in" ? "in" : "out")} /> {c.name}</span>
+                        <button className="ghost small" onClick={() => removeCategory(c.id)} aria-label={t("delete")}><Icon name="close" size={14} /></button>
                     </div>
                 ))}
                 <div className="row gap" style={{ marginTop: 8 }}>
@@ -184,8 +185,8 @@ export default function Settings() {
             </section>
 
             <section className="card">
-                <h3>🔔 {t("notifications")}</h3>
-                {notif === "on" ? <p className="ok small">{t("notifOn")}</p> : (
+                <h3 className="h-icon"><Icon name="bell" size={18} /> {t("notifications")}</h3>
+                {notif === "on" ? <p className="ok small"><Icon name="check" size={14} /> {t("notifOn")}</p> : (
                     <button className="primary" onClick={turnOnNotif}>{t("enableNotif")}</button>
                 )}
                 {notif && notif !== "on" && <p className="warn small">{notif}</p>}
@@ -194,21 +195,21 @@ export default function Settings() {
             </section>
 
             <section className="card">
-                <h3>⚡ {t("autoImport")}</h3>
+                <h3 className="h-icon"><Icon name="bolt" size={18} /> {t("autoImport")}</h3>
                 <p className="muted small">{t("autoImportHint")}</p>
                 <div className="row gap small">
                     <code className="token">{token}</code>
                     <button className="ghost small" onClick={() => copy(token, "token")}>{copied === "token" ? t("copied") : t("copy")}</button>
                 </div>
 
-                <h3 style={{ marginTop: 14 }}>✉️ {t("gmailSteps")}</h3>
+                <h3 className="h-icon" style={{ marginTop: 14 }}><Icon name="mail" size={18} /> {t("gmailSteps")}</h3>
                 <ol className="small steps">{GMAIL_STEPS[lang].map((s) => <li key={s}>{s}</li>)}</ol>
                 <pre className="code">{appsScript(endpoint, token)}</pre>
                 <button className="ghost small" onClick={() => copy(appsScript(endpoint, token), "script")}>
                     {copied === "script" ? t("copied") : t("copy")}
                 </button>
 
-                <h3 style={{ marginTop: 14 }}>💬 {t("smsSteps")}</h3>
+                <h3 className="h-icon" style={{ marginTop: 14 }}><Icon name="phone" size={18} /> {t("smsSteps")}</h3>
                 <ol className="small steps">{SMS_STEPS[lang].map((s) => <li key={s}>{s}</li>)}</ol>
                 <div className="small">URL:</div>
                 <div className="row gap small">

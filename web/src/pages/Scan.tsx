@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { callFn, type ReceiptDraft } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
+import Icon from "../components/Icon";
 import { Link } from "react-router-dom";
 import { friendlyError, imageToBase64, money, saveReceipt } from "../lib/util";
 
@@ -72,11 +73,11 @@ export default function Scan() {
                 onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
             {!draft && (
                 <button className="primary big" disabled={busy} onClick={() => input.current?.click()}>
-                    📷 {busy ? t("reading") : t("takePhoto")}
+                    <Icon name="camera" size={22} /> {busy ? t("reading") : t("takePhoto")}
                 </button>
             )}
             {busy && !draft && <p className="stage">{t(stage)}</p>}
-            {savedMsg && <p className="ok">✓ {savedMsg} · <Link to="/">{t("viewHome")}</Link></p>}
+            {savedMsg && <p className="ok"><Icon name="check" size={16} /> {savedMsg} · <Link to="/">{t("viewHome")}</Link></p>}
             {error && (
                 <div className="error">
                     <p style={{ margin: "0 0 8px" }}>{error}</p>
@@ -103,7 +104,7 @@ export default function Scan() {
 
                     {draft.review_reasons.length > 0 && (
                         <div className="warnbox">
-                            <b>⚠ {t("reasons")}</b>
+                            <b className="h-icon"><Icon name="alert" size={16} /> {t("reasons")}</b>
                             <ul>{draft.review_reasons.map((r) => <li key={r}>{reason(r)}</li>)}</ul>
                         </div>
                     )}

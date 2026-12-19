@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useT } from "../lib/i18n";
+import Icon from "../components/Icon";
 import { money } from "../lib/util";
 
 interface Row { normalized_name: string; store: string | null; purchased_on: string | null; unit_price: number | null; currency: string; }
@@ -46,7 +47,7 @@ export default function Prices() {
                         <b>{p.name}</b>
                         {p.change !== null && Math.abs(p.change) >= 0.5 && (
                             <span className={p.change > 0 ? "out small" : "in small"}>
-                                {t("change")} {p.change > 0 ? "▲" : "▼"}{Math.abs(p.change).toFixed(0)}%
+                                {t("change")} <Icon name={p.change > 0 ? "trendUp" : "trendDown"} size={14} />{Math.abs(p.change).toFixed(0)}%
                             </span>
                         )}
                     </div>

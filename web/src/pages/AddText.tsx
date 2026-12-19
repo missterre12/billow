@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import Icon from "../components/Icon";
 import { callFn, type TextTxDraft } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
@@ -7,10 +9,11 @@ import { friendlyError, money, saveTextTx } from "../lib/util";
 type Src = "manual" | "email" | "sms";
 
 export default function AddText() {
+    const [params] = useSearchParams();
     const { t, cat, reason, locale } = useT();
     const { allCategories } = useSettings();
     const [text, setText] = useState("");
-    const [source, setSource] = useState<Src>("manual");
+    const [source, setSource] = useState<Src>(() => (params.get("src") === "email" ? "email" : "manual"));
     const [drafts, setDrafts] = useState<TextTxDraft[] | null>(null);
     const [notFinancial, setNotFinancial] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -46,7 +49,7 @@ export default function AddText() {
             <div className="seg">
                 {(["manual", "email", "sms"] as Src[]).map((s) => (
                     <button key={s} className={source === s ? "on" : ""} onClick={() => setSource(s)}>
-                        {s === "manual" ? `✍️ ${t("sourceManual")}` : s === "email" ? `✉️ ${t("sourceEmail")}` : `💬 ${t("sourceSms")}`}
+                        <Icon name={s === "manual" ? "pencil" : s === "email" ? "mail" : "phone"} size={16} /> {s === "manual" ? t("sourceManual") : s === "email" ? t("sourceEmail") : t("sourceSms")}
                     </button>
                 ))}
             </div>
@@ -61,7 +64,7 @@ export default function AddText() {
                     <button className="ghost small" onClick={analyze}>{t("retry")}</button>
                 </div>
             )}
-            {savedMsg && <p className="ok">✓ {savedMsg}</p>}
+            {savedMsg && <p className="ok"><Icon name="check" size={16} /> {savedMsg}</p>}
             {notFinancial && <p className="muted">{t("notFinancial")}</p>}
 
             {drafts && drafts.length > 0 && (
@@ -74,7 +77,7 @@ export default function AddText() {
                                     <div className="muted small">{d.date} · {cat(d.category)}</div>
                                     {d.note && <div className="small">{d.note}</div>}
                                     {d.amount_quote && <div className="quote small">“{d.amount_quote}”</div>}
-                                    {d.review_reasons.map((r) => <div key={r} className="warn small">⚠ {reason(r)}</div>)}
+                                    {d.review_reasons.map((r) => <div key={r} className="warn small"><Icon name="alert" size={14} /> {reason(r)}</div>)}
                                 </div>
                                 <b className={d.direction === "in" ? "in" : "out"}>
                                     {d.direction === "in" ? "+" : "−"}{money(d.amount, d.currency, locale)}

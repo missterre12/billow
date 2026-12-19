@@ -4,13 +4,15 @@ import { supabase, type Tx } from "../lib/supabase";
 import { useT } from "../lib/i18n";
 import { useSettings } from "../lib/settings";
 import { Link } from "react-router-dom";
+import Icon, { type IconName } from "../components/Icon";
+import Sheet from "../components/Sheet";
 import { currentMonth, money, monthRange, seedDemoData, shiftMonth } from "../lib/util";
 
 interface PriceRow { normalized_name: string; store: string | null; purchased_on: string | null; unit_price: number | null; currency: string; }
 
 interface ItemRow { transaction_id: string; normalized_name: string; quantity: number; line_total: number; }
 
-const SOURCE_ICON: Record<string, string> = { receipt: "🧾", email: "✉️", sms: "💬", manual: "✍️" };
+const SOURCE_ICON: Record<string, IconName> = { receipt: "receipt", email: "mail", sms: "phone", manual: "pencil" };
 
 export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     const { t, cat, reason, locale } = useT();
@@ -21,6 +23,7 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     const [items, setItems] = useState<ItemRow[]>([]);
     const [open, setOpen] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [confirmId, setConfirmId] = useState<string | null>(null);
     const [prices, setPrices] = useState<PriceRow[]>([]);
 
     async function load() {
@@ -78,7 +81,7 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     }, [prices]);
 
     async function remove(id: string) {
-        if (!confirm(t("confirmDelete"))) return;
+        setConfirmId(null);
         const tx = txs.find((x) => x.id === id);
         if (tx?.receipt_id) await supabase.from("receipts").delete().eq("id", tx.receipt_id);
         else await supabase.from("transactions").delete().eq("id", id);
@@ -93,9 +96,9 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     return (
         <div className="page">
             <div className="month">
-                <button className="ghost" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button>
+                <button className="ghost" onClick={() => setMonth(shiftMonth(month, -1))}><Icon name="chevL" /></button>
                 <strong>{month}</strong>
-                <button className="ghost" onClick={() => setMonth(shiftMonth(month, 1))}>›</button>
+                <button className="ghost" onClick={() => setMonth(shiftMonth(month, 1))}><Icon name="chevR" /></button>
             </div>
 
             <div className="stats">
@@ -117,11 +120,11 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
 
             {priceUps.length > 0 && (
                 <section className="card">
-                    <h3>📈 {t("priceUps")}</h3>
+                    <h3 className="h-icon"><Icon name="trendUp" size={18} /> {t("priceUps")}</h3>
                     {priceUps.map((p) => (
                         <div key={p.name} className="row between small item-line">
                             <span>{p.name}{p.store ? ` · ${p.store}` : ""}</span>
-                            <span className="out">{money(p.from, p.currency, locale)} → {money(p.to, p.currency, locale)} ▲{p.pct.toFixed(0)}%</span>
+                            <span className="out">{money(p.from, p.currency, locale)} → {money(p.to, p.currency, locale)} <Icon name="trendUp" size={14} />{p.pct.toFixed(0)}%</span>
                         </div>
                     ))}
                 </section>
@@ -149,7 +152,7 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                     <div className="onboard">
                         <b>{t("tagline")}</b>
                         <p className="muted small">{t("empty")}</p>
-                        <Link to="/scan"><button className="primary" style={{ width: "100%" }}>📷 {t("scanFirst")}</button></Link>
+                        <Link to="/scan"><button className="primary" style={{ width: "100%" }}><Icon name="camera" /> {t("scanFirst")}</button></Link>
                         <button className="ghost" onClick={async () => { await seedDemoData(); load(); }}>{t("loadDemo")}</button>
                     </div>
                 ) : (
@@ -160,11 +163,11 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                                     <div>
                                         <div className="tx-title">
                                             {x.merchant ?? cat(x.category)}
-                                            <span className="badge">{SOURCE_ICON[x.source]}</span>
+                                            <span className="badge"><Icon name={SOURCE_ICON[x.source]} size={14} /></span>
                                         </div>
                                         <div className="muted small">{x.occurred_on} · {cat(x.category)}</div>
-                                        {x.needs_review && <span className="warn small">⚠ {t("needsReview")}</span>}
-                                        {x.possible_duplicate_of && <span className="warn small"> ⧉ {t("possibleDup")}</span>}
+                                        {x.needs_review && <span className="warn small"><Icon name="alert" size={14} /> {t("needsReview")}</span>}
+                                        {x.possible_duplicate_of && <span className="warn small"> <Icon name="duplicate" size={14} /> {t("possibleDup")}</span>}
                                     </div>
                                     <b className={x.direction === "in" ? "in" : "out"}>
                                         {x.direction === "in" ? "+" : "−"}{money(x.amount, x.currency, locale)}
@@ -188,7 +191,7 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                                                 {allCategories.map((c) => <option key={c} value={c}>{cat(c)}</option>)}
                                             </select>
                                         </div>
-                                        <button className="danger small" onClick={() => remove(x.id)}>{t("delete")}</button>
+                                        <button className="danger small" onClick={() => setConfirmId(x.id)}>{t("delete")}</button>
                                     </div>
                                 )}
                             </li>
@@ -196,6 +199,12 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                     </ul>
                 )}
             </section>
+            <Sheet open={!!confirmId} onClose={() => setConfirmId(null)} title={t("confirmDelete")}>
+                <div className="menu">
+                    <button className="danger" onClick={() => confirmId && remove(confirmId)}><Icon name="trash" /> {t("delete")}</button>
+                    <button className="ghost" onClick={() => setConfirmId(null)}>{t("cancel")}</button>
+                </div>
+            </Sheet>
         </div>
     );
 }
