@@ -4,6 +4,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/llm.ts";
+import { errorResponse, rateLimit, readJson } from "../_shared/guard.ts";
 import { loadUserContext, parseMoneyText } from "../_shared/context.ts";
 import { pushToUser } from "../_shared/push.ts";
 
@@ -27,7 +28,7 @@ async function sha256(s: string) {
 Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     try {
-        const body = await req.json();
+        const body = await readJson(req, 200_000);
         const { token, text, subject, from } = body ?? {};
         const source = body?.source === "sms" ? "sms" : "email";
         if (!token || typeof token !== "string") return json({ error: "token required" }, 401);
@@ -40,6 +41,7 @@ Deno.serve(async (req) => {
 
         // "Test notification" button in Settings: push only, nothing saved.
         if (body.test === true) {
+            await rateLimit(userId, "test");
             const r = await pushToUser(admin, userId, { title: "🔔 Billow", body: "Test OK ✓", url: "/" });
             return json({ status: "test", ...r });
         }
@@ -51,6 +53,7 @@ Deno.serve(async (req) => {
             .select("id").eq("user_id", userId).eq("external_id", externalId).limit(1);
         if (existing?.length) return json({ status: "already_imported" });
 
+        await rateLimit(userId, "ingest");
         const ctx = await loadUserContext(admin, userId);
         const input = [from ? `From: ${from}` : "", subject ? `Subject: ${subject}` : "", text].filter(Boolean).join("\n");
         const parsed = await parseMoneyText(input, ctx);
@@ -93,7 +96,7 @@ Deno.serve(async (req) => {
             await pushToUser(admin, userId, { title, body: bodyText || source, url: "/" });
         }
         return json({ status: "saved", ids: saved });
-    } catch (e: any) {
-        return json({ error: String(e?.message ?? e) }, 500);
+    } catch (e) {
+        return errorResponse(e);
     }
 });

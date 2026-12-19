@@ -148,9 +148,10 @@ function urlBase64ToUint8Array(base64: string) {
 }
 
 /** Turns a raw error into a short message the user can act on (technical detail stays in the console). */
-export function friendlyError(e: unknown, t: (k: "errNetwork" | "errBusy" | "errNotReceipt" | "errGeneric") => string) {
+export function friendlyError(e: unknown, t: (k: "errNetwork" | "errBusy" | "errLimit" | "errNotReceipt" | "errGeneric") => string) {
     const msg = String((e as any)?.message ?? e ?? "");
     console.error(e);
+    if (/rate_limited|too many/i.test(msg)) return t("errLimit");
     if (/429|quota|rate|resource.?exhausted|overload|503/i.test(msg)) return t("errBusy");
     if (/failed to fetch|network|timeout|timed out|load failed/i.test(msg)) return t("errNetwork");
     if (/not a receipt|no receipt|unreadable|doc_type/i.test(msg)) return t("errNotReceipt");

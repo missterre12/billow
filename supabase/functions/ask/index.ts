@@ -2,6 +2,7 @@
 // Totals are computed in code; the model only explains them, so it can't make up sums.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { errorResponse, getUserId, HttpError, rateLimit, readJson } from "../_shared/guard.ts";
 import { callText, corsHeaders, json, todaySeoul } from "../_shared/llm.ts";
 
 const SYSTEM = `You are a personal spending assistant. Answer the user's question using ONLY the data given.
@@ -13,8 +14,10 @@ const SYSTEM = `You are a personal spending assistant. Answer the user's questio
 Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     try {
-        const { question } = await req.json();
-        if (!question) return json({ error: "question is required" }, 400);
+        const body = await readJson(req, 4_000);
+        const question = typeof body?.question === "string" ? body.question.trim().slice(0, 500) : "";
+        if (!question) throw new HttpError(400, "question_required");
+        await rateLimit(await getUserId(req), "ask");
 
         const supabase = createClient(
             Deno.env.get("SUPABASE_URL")!,
@@ -61,7 +64,7 @@ Deno.serve(async (req) => {
             { kind: "text", text: `${context}\n\nQUESTION: ${question}` },
         ]);
         return json({ answer: answer.trim() });
-    } catch (e: any) {
-        return json({ error: String(e?.message ?? e) }, 500);
+    } catch (e) {
+        return errorResponse(e);
     }
 });

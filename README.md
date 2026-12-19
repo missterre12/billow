@@ -15,6 +15,7 @@ Web app (PWA) keuangan pribadi yang bisa di-install di HP. Bahasa: Indonesia, �
 
 ```
 supabase/migrations/001_init.sql   tabel + RLS + view harga + realtime
+supabase/migrations/002_usage_limits.sql   batas pemakaian per pengguna + global (wajib dijalankan)
 supabase/functions/scan-receipt    foto → draf (user cek, lalu simpan)
 supabase/functions/parse-text      catatan/email/SMS tempel → draf
 supabase/functions/ingest          impor OTOMATIS email/SMS (pakai token) → simpan → push notif
@@ -28,6 +29,7 @@ web/                               React + Vite + TS PWA (src/sw.ts = service wo
 1. **Supabase project** (gratis): https://supabase.com
    - Authentication → Sign In / Providers → aktifkan **Anonymous sign-ins**.
    - SQL Editor → tempel `supabase/migrations/001_init.sql` → Run.
+   - Lalu tempel `supabase/migrations/002_usage_limits.sql` → Run (rate limit AI). Opsional: `npx supabase secrets set GLOBAL_DAILY_LIMIT=500` (default 1000 panggilan AI/hari untuk semua pengguna; atur di bawah kuota Gemini).
 2. **API key AI**: Gemini (https://aistudio.google.com, ada free tier) atau Anthropic.
 3. **Kunci push notifikasi (VAPID)**:
    ```bash

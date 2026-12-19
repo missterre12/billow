@@ -38,10 +38,10 @@ async function callGemini(system: string, parts: Part[], wantJSON: boolean): Pro
     if (!key) throw new Error("GEMINI_API_KEY is not set");
     const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
     const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
             body: JSON.stringify({
                 systemInstruction: { parts: [{ text: system }] },
                 contents: [{
@@ -59,7 +59,7 @@ async function callGemini(system: string, parts: Part[], wantJSON: boolean): Pro
             }),
         },
     );
-    if (!res.ok) throw new Error(`Gemini error ${res.status}: ${await res.text()}`);
+    if (!res.ok) { console.error("Gemini error", res.status, await res.text()); throw new Error(`LLM error ${res.status}`); }
     const data = await res.json();
     return (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
 }
@@ -90,7 +90,7 @@ async function callAnthropic(system: string, parts: Part[], wantJSON: boolean): 
             }],
         }),
     });
-    if (!res.ok) throw new Error(`Anthropic error ${res.status}: ${await res.text()}`);
+    if (!res.ok) { console.error("Anthropic error", res.status, await res.text()); throw new Error(`LLM error ${res.status}`); }
     const data = await res.json();
     return (data.content ?? []).map((c: any) => c.text ?? "").join("");
 }

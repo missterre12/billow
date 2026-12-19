@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
+import Sheet from "../components/Sheet";
 import { SUPABASE_URL, supabase } from "../lib/supabase";
 import { LANGS, useT, type Lang } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
@@ -130,6 +131,12 @@ export default function Settings() {
         navigator.clipboard.writeText(text).then(() => { setCopied(what); setTimeout(() => setCopied(null), 1500); });
     }
 
+    const [rotateOpen, setRotateOpen] = useState(false);
+    async function rotateToken() {
+        const fresh = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+        await update({ ingest_token: fresh });
+        setRotateOpen(false);
+    }
     const [demoMsg, setDemoMsg] = useState<string | null>(null);
     async function runDemo(fn: () => Promise<void>) {
         setDemoMsg("…");
@@ -201,6 +208,7 @@ export default function Settings() {
                     <code className="token">{token}</code>
                     <button className="ghost small" onClick={() => copy(token, "token")}>{copied === "token" ? t("copied") : t("copy")}</button>
                 </div>
+                <button className="ghost small" style={{ marginTop: 8 }} onClick={() => setRotateOpen(true)}>{t("rotateToken")}</button>
 
                 <h3 className="h-icon" style={{ marginTop: 14 }}><Icon name="mail" size={18} /> {t("gmailSteps")}</h3>
                 <ol className="small steps">{GMAIL_STEPS[lang].map((s) => <li key={s}>{s}</li>)}</ol>
@@ -219,6 +227,13 @@ export default function Settings() {
                 <div className="small" style={{ marginTop: 6 }}>JSON:</div>
                 <code className="token small">{smsBody}</code>
             </section>
+            <Sheet open={rotateOpen} onClose={() => setRotateOpen(false)} title={t("rotateTitle")}>
+                <p className="muted small">{t("rotateWarn")}</p>
+                <div className="menu">
+                    <button className="danger" onClick={rotateToken}>{t("rotateToken")}</button>
+                    <button className="ghost" onClick={() => setRotateOpen(false)}>{t("cancel")}</button>
+                </div>
+            </Sheet>
         </div>
     );
 }

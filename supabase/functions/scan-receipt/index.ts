@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
     amountDigitVariants, callJSON, corsHeaders, isISODate, json, maskPII, normCurrency, toNum, todaySeoul,
 } from "../_shared/llm.ts";
+import { errorResponse, getUserId, HttpError, rateLimit, readJson } from "../_shared/guard.ts";
 import { cleanCategory, loadUserContext, type UserContext } from "../_shared/context.ts";
 
 const SYSTEM = (ctx: UserContext) => `You read shopping receipts and bills (Korean 영수증 / 관리비 / 전기 / 통신 고지서, Indonesian struk / tagihan, or any other language).
@@ -42,8 +43,11 @@ Rules:
 Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
     try {
-        const { image, mimeType } = await req.json();
-        if (!image || typeof image !== "string") return json({ error: "image (base64) is required" }, 400);
+        const { image, mimeType } = await readJson(req, 4_000_000);
+        if (!image || typeof image !== "string") throw new HttpError(400, "image_required");
+        if (image.length > 2_800_000) throw new HttpError(413, "image_too_large"); // ~2 MB
+        if (mimeType && !/^image\/(jpeg|png|webp|heic|heif)$/.test(String(mimeType))) throw new HttpError(400, "bad_image_type");
+        await rateLimit(await getUserId(req), "scan");
 
         const db = createClient(
             Deno.env.get("SUPABASE_URL")!,
@@ -62,8 +66,8 @@ Deno.serve(async (req) => {
         ]);
 
         return json(validate(out, ctx));
-    } catch (e: any) {
-        return json({ error: String(e?.message ?? e) }, 500);
+    } catch (e) {
+        return errorResponse(e);
     }
 });
 
