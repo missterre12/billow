@@ -36,7 +36,7 @@ async function callLLM(system: string, parts: Part[], wantJSON: boolean): Promis
 async function callGemini(system: string, parts: Part[], wantJSON: boolean): Promise<string> {
     const key = Deno.env.get("GEMINI_API_KEY");
     if (!key) throw new Error("GEMINI_API_KEY is not set");
-    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+    const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
     const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
         {
