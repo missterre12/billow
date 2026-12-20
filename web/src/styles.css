@@ -104,3 +104,6 @@ nav a.active { color: var(--brand); }
 .stage { color: var(--muted); font-size: 14px; text-align: center; }
 @keyframes drop { from { transform: translate(-50%, -20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 nav a { min-width: 48px; }
+
+.pick { display: flex; flex-direction: column; gap: 10px; }
+.pick button.big { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px; font-size: 17px; border-radius: 12px; }

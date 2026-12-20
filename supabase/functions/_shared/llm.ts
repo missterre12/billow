@@ -145,6 +145,14 @@ export function todaySeoul(): string {
     return new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 }
 
+/** Flags dates that look like a misread: in the future (unless a bill due date) or over a year old. */
+export function dateReason(date: string, allowFuture = false): "date_in_future" | "date_too_old" | null {
+    const today = todaySeoul();
+    if (date > today) return allowFuture ? null : "date_in_future";
+    const limit = new Date(Date.now() + 9 * 3600_000 - 365 * 86400_000).toISOString().slice(0, 10);
+    return date < limit ? "date_too_old" : null;
+}
+
 /** Digits of an amount as it might be printed: 23400 → ["23400"], 12.5 → ["1250", "125"]. */
 export function amountDigitVariants(n: number): string[] {
     if (Number.isInteger(n)) return [String(n)];

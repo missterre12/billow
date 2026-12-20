@@ -3,7 +3,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-    amountDigitVariants, callJSON, corsHeaders, isISODate, json, maskPII, normCurrency, toNum, todaySeoul,
+    amountDigitVariants, callJSON, corsHeaders, dateReason, isISODate, json, maskPII, normCurrency, toNum, todaySeoul,
 } from "../_shared/llm.ts";
 import { errorResponse, getUserId, HttpError, rateLimit, readJson } from "../_shared/guard.ts";
 import { cleanCategory, loadUserContext, type UserContext } from "../_shared/context.ts";
@@ -38,7 +38,15 @@ Rules:
 - If one of the KNOWN NAMES below is the same product, reuse it exactly as normalized_name so prices can be compared.
 - A discount line (할인, 쿠폰, diskon) is its own item with a negative line_total and category "other".
 - Do not list tax summary lines (부가세, 과세물품가액, PPN, DPP) as items.
-- For bills, add one item per charge line (일반관리비, 전기료 ...).`;
+- For bills, add one item per charge line (일반관리비, 전기료 ...).
+
+Date rules (read the format from the document's own language and country, never assume one order):
+- Korean (Hangul, 원, ₩): year-month-day. "26-12-20", "26.12.20", "2026/12/20", "2026년 12월 20일" are all 2026-12-20. A 2-digit first number is the YEAR (26 = 2026).
+- Indonesian (Rp, tgl, struk): day-month-year. "20-12-26", "20/12/2026", "20 Des 2026" are all 2026-12-20. A 2-digit last number is the year.
+- English / US ($, USD): month/day/year. "12/20/26" is 2026-12-20. Other English-speaking countries (UK, AU) use day/month/year.
+- If the language does not decide it, pick the order that gives a real calendar date (month 1-12, day 1-31) that is not in the future. 2-digit years mean 20xx.
+- Output the date only as YYYY-MM-DD.
+- Today's date (Asia/Seoul) is ${todaySeoul()}.`;
 
 Deno.serve(async (req) => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -110,7 +118,7 @@ function validate(out: any, ctx: UserContext) {
     // 3. Date must be valid and not in the future (bills may have a future due date).
     let date = out.date;
     if (!isISODate(date)) { reasons.push("date_missing"); date = todaySeoul(); }
-    else if (date > todaySeoul() && out.doc_type !== "bill") reasons.push("date_in_future");
+    else { const r = dateReason(date, out.doc_type === "bill"); if (r) reasons.push(r); }
 
     // 4. Unit price x quantity must match each line.
     for (const it of items) {

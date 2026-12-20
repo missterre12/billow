@@ -9,7 +9,8 @@ import { friendlyError, imageToBase64, money, saveReceipt } from "../lib/util";
 export default function Scan() {
     const { t, cat, reason, locale } = useT();
     const { allCategories } = useSettings();
-    const input = useRef<HTMLInputElement>(null);
+    const camera = useRef<HTMLInputElement>(null);
+    const gallery = useRef<HTMLInputElement>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [draft, setDraft] = useState<ReceiptDraft | null>(null);
     const [busy, setBusy] = useState(false);
@@ -69,12 +70,20 @@ export default function Scan() {
     return (
         <div className="page">
             <h2>{t("scanTitle")}</h2>
-            <input ref={input} type="file" accept="image/*" capture="environment" hidden
+            {/* camera forces the camera on Android; the gallery input has no capture so the file picker opens */}
+            <input ref={camera} type="file" accept="image/*" capture="environment" hidden
+                onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+            <input ref={gallery} type="file" accept="image/*" hidden
                 onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
             {!draft && (
-                <button className="primary big" disabled={busy} onClick={() => input.current?.click()}>
-                    <Icon name="camera" size={22} /> {busy ? t("reading") : t("takePhoto")}
-                </button>
+                <div className="pick">
+                    <button className="primary big" disabled={busy} onClick={() => camera.current?.click()}>
+                        <Icon name="camera" size={22} /> {busy ? t("reading") : t("takePhoto")}
+                    </button>
+                    <button className="ghost big" disabled={busy} onClick={() => gallery.current?.click()}>
+                        <Icon name="image" size={22} /> {t("pickGallery")}
+                    </button>
+                </div>
             )}
             {busy && !draft && <p className="stage">{t(stage)}</p>}
             {savedMsg && <p className="ok"><Icon name="check" size={16} /> {savedMsg} · <Link to="/">{t("viewHome")}</Link></p>}
