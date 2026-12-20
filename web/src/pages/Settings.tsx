@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
+import Flag from "../components/Flag";
 import Sheet from "../components/Sheet";
 import { SUPABASE_URL, supabase } from "../lib/supabase";
 import { LANGS, useT, type Lang } from "../lib/i18n";
@@ -151,10 +152,13 @@ export default function Settings() {
             <h2>{t("settingsTitle")}</h2>
 
             <section className="card">
-                <div className="kv"><span>{t("language")}</span>
-                    <select value={lang} onChange={(e) => changeLang(e.target.value as Lang)}>
-                        {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-                    </select>
+                <div className="small muted" style={{ marginBottom: 6 }}>{t("language")}</div>
+                <div className="langs">
+                    {LANGS.map((l) => (
+                        <button key={l.code} className={lang === l.code ? "on" : ""} onClick={() => changeLang(l.code)}>
+                            <Flag lang={l.code} /> <span>{l.label}</span>
+                        </button>
+                    ))}
                 </div>
                 <div className="kv"><span>{t("defaultCurrency")}</span>
                     <select value={settings?.default_currency ?? "KRW"} onChange={(e) => update({ default_currency: e.target.value })}>

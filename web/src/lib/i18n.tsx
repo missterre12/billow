@@ -1,9 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Lang = "id" | "ko" | "en";
+export const DEFAULT_LANG: Lang = "ko";
 export const LANGS: { code: Lang; label: string }[] = [
-    { code: "id", label: "Bahasa Indonesia" },
     { code: "ko", label: "한국어" },
+    { code: "id", label: "Bahasa Indonesia" },
     { code: "en", label: "English" },
 ];
 
@@ -163,12 +164,16 @@ export const BUILTIN_CATEGORIES: Record<string, Entry> = {
 };
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; }
-const LangContext = createContext<Ctx>({ lang: "id", setLang: () => { } });
+const LangContext = createContext<Ctx>({ lang: "ko", setLang: () => { } });
 
 export function LangProvider({ children }: { children: ReactNode }) {
     const [lang, setLangState] = useState<Lang>(() => {
-        try { return (localStorage.getItem("lang") as Lang) || "id"; } catch { return "id"; }
+        try {
+            const saved = localStorage.getItem("lang");
+            return LANGS.some((l) => l.code === saved) ? (saved as Lang) : DEFAULT_LANG;
+        } catch { return DEFAULT_LANG; }
     });
+    useEffect(() => { document.documentElement.lang = lang; }, [lang]);
     const setLang = (l: Lang) => {
         setLangState(l);
         try { localStorage.setItem("lang", l); } catch { /* ignore */ }

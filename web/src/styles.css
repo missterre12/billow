@@ -64,6 +64,9 @@ nav a.active { color: var(--brand); }
 .icon { vertical-align: -0.2em; flex: none; }
 .h-icon { display: flex; align-items: center; gap: 6px; }
 .logo { width: 26px; height: 26px; border-radius: 7px; vertical-align: -6px; }
+.langs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.langs button { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); text-align: left; }
+.langs button.on { border-color: var(--brand); background: #f0fdfa; font-weight: 600; }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tx-title .badge { color: var(--muted); }
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.45); z-index: 60; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease-out; }

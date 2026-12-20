@@ -168,11 +168,11 @@ function daysAgo(n: number) {
 export async function seedDemoData() {
     type L = [raw: string, name: string, cat: string, qty: number, unit: number];
     const receipts: { store: string; ago: number; lines: L[] }[] = [
-        { store: "Emart", ago: 24, lines: [["서울우유1L", "Seoul Milk 1L", "groceries", 1, 2980], ["신라면5입", "Shin Ramyun 5pk", "groceries", 1, 4200], ["계란30구", "Eggs 30pcs", "groceries", 1, 7500]] },
-        { store: "GS25", ago: 17, lines: [["서울우)흰우유1L", "Seoul Milk 1L", "groceries", 1, 3450], ["츄파춥스", "Chupa Chups", "snacks_drinks", 3, 700], ["코카콜라500", "Coca-Cola 500ml", "snacks_drinks", 2, 2000]] },
-        { store: "Emart", ago: 9, lines: [["서울우유1L", "Seoul Milk 1L", "groceries", 1, 3150], ["계란30구", "Eggs 30pcs", "groceries", 1, 8200], ["신라면5입", "Shin Ramyun 5pk", "groceries", 1, 4200]] },
-        { store: "GS25", ago: 4, lines: [["서울우)흰우유1L", "Seoul Milk 1L", "groceries", 1, 3450], ["신라면컵", "Shin Ramyun Cup", "snacks_drinks", 2, 1300], ["새우깡", "Saewookkang", "snacks_drinks", 1, 1700]] },
-        { store: "Coupang", ago: 2, lines: [["계란30구", "Eggs 30pcs", "groceries", 1, 9100], ["세제", "Laundry detergent", "household", 1, 12900]] },
+        { store: "이마트", ago: 24, lines: [["서울우유1L", "서울우유 흰우유 1L", "groceries", 1, 2980], ["신라면5입", "신라면 5입", "groceries", 1, 4200], ["계란30구", "계란 30구", "groceries", 1, 7500]] },
+        { store: "GS25", ago: 17, lines: [["서울우)흰우유1L", "서울우유 흰우유 1L", "groceries", 1, 3450], ["츄파춥스", "츄파춥스", "snacks_drinks", 3, 700], ["코카콜라500", "코카콜라 500ml", "snacks_drinks", 2, 2000]] },
+        { store: "이마트", ago: 9, lines: [["서울우유1L", "서울우유 흰우유 1L", "groceries", 1, 3150], ["계란30구", "계란 30구", "groceries", 1, 8200], ["신라면5입", "신라면 5입", "groceries", 1, 4200]] },
+        { store: "GS25", ago: 4, lines: [["서울우)흰우유1L", "서울우유 흰우유 1L", "groceries", 1, 3450], ["신라면컵", "신라면 컵", "snacks_drinks", 2, 1300], ["새우깡", "새우깡", "snacks_drinks", 1, 1700]] },
+        { store: "쿠팡", ago: 2, lines: [["계란30구", "계란 30구", "groceries", 1, 9100], ["세제", "세탁세제", "household", 1, 12900]] },
     ];
     for (const r of receipts) {
         const date = daysAgo(r.ago);
@@ -198,11 +198,11 @@ export async function seedDemoData() {
         if (e3) throw e3;
     }
     const others = [
-        { ago: 12, direction: "in", amount: 800000, merchant: "Part-time", category: "income_salary", source: "manual", note: "gaji part-time" },
-        { ago: 14, direction: "out", amount: 17000, merchant: "Netflix", category: "subscriptions", source: "email", note: "Monthly subscription" },
-        { ago: 8, direction: "out", amount: 84500, merchant: "관리비", category: "rent_housing", source: "manual", note: "Maintenance fee" },
-        { ago: 5, direction: "out", amount: 23400, merchant: "Coupang", category: "shopping", source: "email", note: "Order confirmation" },
-        { ago: 1, direction: "out", amount: 12500, merchant: "Cafe Onion", category: "eating_out", source: "sms", note: "Card payment" },
+        { ago: 12, direction: "in", amount: 800000, merchant: "아르바이트", category: "income_salary", source: "manual", note: "아르바이트 월급" },
+        { ago: 14, direction: "out", amount: 17000, merchant: "Netflix", category: "subscriptions", source: "email", note: "월 구독료" },
+        { ago: 8, direction: "out", amount: 84500, merchant: "관리비", category: "rent_housing", source: "manual", note: "관리비 납부" },
+        { ago: 5, direction: "out", amount: 23400, merchant: "쿠팡", category: "shopping", source: "email", note: "주문 완료" },
+        { ago: 1, direction: "out", amount: 12500, merchant: "카페 어니언", category: "eating_out", source: "sms", note: "카드 결제" },
     ];
     const { error } = await supabase.from("transactions").insert(others.map((o) => ({
         occurred_on: daysAgo(o.ago), direction: o.direction, amount: o.amount, currency: "KRW", merchant: o.merchant,
