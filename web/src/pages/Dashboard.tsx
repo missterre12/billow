@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase, type Tx } from "../lib/supabase";
 import { useT } from "../lib/i18n";
@@ -26,8 +26,10 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
     const [confirmId, setConfirmId] = useState<string | null>(null);
     const [prices, setPrices] = useState<PriceRow[]>([]);
 
+    const loadedMonth = useRef<string | null>(null);
     async function load() {
-        setLoading(true);
+        // Background refreshes of the same month keep the current list on screen (no skeleton flicker).
+        if (loadedMonth.current !== month) setLoading(true);
         supabase.from("price_history").select("*").order("purchased_on", { ascending: true }).limit(1000)
             .then(({ data }) => setPrices(((data ?? []) as PriceRow[]).map((r) => ({ ...r, unit_price: r.unit_price === null ? null : Number(r.unit_price) }))));
         const { start, end } = monthRange(month);
@@ -42,6 +44,7 @@ export default function Dashboard({ refreshKey }: { refreshKey: number }) {
                 .select("transaction_id,normalized_name,quantity,line_total").in("transaction_id", ids);
             setItems((it ?? []) as ItemRow[]);
         } else setItems([]);
+        loadedMonth.current = month;
         setLoading(false);
     }
     useEffect(() => { load(); }, [month, refreshKey]);

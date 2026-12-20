@@ -39,6 +39,12 @@ function Shell() {
         return () => { supabase.removeChannel(ch); };
     }, [t, locale]);
 
+    // Auto-refresh every 3s (only while the tab is visible) so new imports show up without a manual reload.
+    useEffect(() => {
+        const id = setInterval(() => { if (document.visibilityState === "visible") setRefreshKey((k) => k + 1); }, 3000);
+        return () => clearInterval(id);
+    }, []);
+
     return (
         <>
             {toast && <div className="toast" onClick={() => setToast(null)}><Icon name={toast.icon} size={18} /> {toast.text}</div>}

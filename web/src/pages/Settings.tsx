@@ -5,7 +5,7 @@ import Sheet from "../components/Sheet";
 import { SUPABASE_URL, supabase } from "../lib/supabase";
 import { LANGS, useT, type Lang } from "../lib/i18n";
 import { CURRENCIES, useSettings } from "../lib/settings";
-import { clearDemoData, enablePush, friendlyError, pushIsOn, seedDemoData } from "../lib/util";
+import { clearDemoData, enablePush, friendlyError, pushIsOn, sendDemoEmail, seedDemoData } from "../lib/util";
 
 function appsScript(endpoint: string, token: string) {
     return `// Billow — Gmail auto-import (paste into script.google.com, run setup() once)
@@ -85,6 +85,9 @@ const SMS_STEPS: Record<Lang, string[]> = {
     ],
 };
 
+// Token + Gmail/SMS setup is hidden for now (demo uses the "send sample email" button). Set to true to show it again.
+const SHOW_AUTO_IMPORT = false;
+
 export default function Settings() {
     const { t, lang, setLang } = useT();
     const { settings, custom, update, reload } = useSettings();
@@ -144,6 +147,15 @@ export default function Settings() {
         try { await fn(); setDemoMsg(t("demoDone")); } catch (e) { setDemoMsg(friendlyError(e, t)); }
     }
 
+    async function runDemoEmail() {
+        if (!settings) return;
+        setDemoMsg("…");
+        try {
+            const st = await sendDemoEmail(settings.ingest_token, lang);
+            setDemoMsg(st === "saved" ? t("demoDone") : st === "not_financial" ? t("demoNotFinancial") : st);
+        } catch (e) { setDemoMsg(friendlyError(e, t)); }
+    }
+
     const token = settings?.ingest_token ?? "…";
     const smsBody = `{"token":"${token}","source":"sms","text":"<message>"}`;
 
@@ -173,6 +185,10 @@ export default function Settings() {
                 <div className="row gap">
                     <button className="primary" onClick={() => runDemo(seedDemoData)}>{t("loadDemo")}</button>
                     <button className="ghost" onClick={() => runDemo(clearDemoData)}>{t("clearDemo")}</button>
+                </div>
+                <div style={{ marginTop: 10 }}>
+                    <button className="primary" onClick={runDemoEmail} disabled={!settings}><Icon name="mail" size={16} /> {t("sendDemoEmail")}</button>
+                    <p className="muted small">{t("demoEmailHint")}</p>
                 </div>
                 {demoMsg && <p className="small muted">{demoMsg}</p>}
             </section>
@@ -205,7 +221,7 @@ export default function Settings() {
                 {notif === "on" && <button className="ghost small" onClick={testNotif}>{t("testNotif")}</button>}
             </section>
 
-            <section className="card">
+            {SHOW_AUTO_IMPORT && <section className="card">
                 <h3 className="h-icon"><Icon name="bolt" size={18} /> {t("autoImport")}</h3>
                 <p className="muted small">{t("autoImportHint")}</p>
                 <div className="row gap small">
@@ -230,7 +246,7 @@ export default function Settings() {
                 </div>
                 <div className="small" style={{ marginTop: 6 }}>JSON:</div>
                 <code className="token small">{smsBody}</code>
-            </section>
+            </section>}
             <Sheet open={rotateOpen} onClose={() => setRotateOpen(false)} title={t("rotateTitle")}>
                 <p className="muted small">{t("rotateWarn")}</p>
                 <div className="menu">

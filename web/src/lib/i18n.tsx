@@ -106,6 +106,13 @@ const dict = {
     clearDemo: { id: "Hapus data contoh", ko: "샘플 데이터 삭제", en: "Remove sample data" },
     demoTitle: { id: "Data contoh", ko: "샘플 데이터", en: "Sample data" },
     demoHint: { id: "Untuk mencoba atau demo. Bisa dihapus kapan saja.", ko: "체험·시연용이에요. 언제든 지울 수 있어요.", en: "For trying out or demos. Remove any time." },
+    sendDemoEmail: { id: "Kirim email contoh (simulasi)", ko: "샘플 이메일 보내기 (시뮬레이션)", en: "Send sample email (simulated)" },
+    demoEmailHint: {
+        id: "Mengirim email contoh lewat alur impor yang asli (AI baca, catat, notifikasi), tanpa perlu Gmail.",
+        ko: "실제 가져오기 흐름(AI 분석 → 기록 → 알림)으로 샘플 이메일을 보내요. Gmail 연결은 필요 없어요.",
+        en: "Sends a sample email through the real import flow (AI parse, record, notify). No Gmail needed.",
+    },
+    demoNotFinancial: { id: "Email contoh tidak dikenali sebagai transaksi, coba lagi.", ko: "거래로 인식되지 않았어요. 다시 시도해 주세요.", en: "Not recognized as a transaction. Try again." },
     demoDone: { id: "Selesai", ko: "완료", en: "Done" },
     priceUps: { id: "Harga naik terakhir", ko: "최근 오른 가격", en: "Recent price increases" },
     retry: { id: "Coba lagi", ko: "다시 시도", en: "Try again" },

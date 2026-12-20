@@ -1,4 +1,4 @@
-import { supabase, type ReceiptDraft, type TextTxDraft } from "./supabase";
+import { SUPABASE_URL, supabase, type ReceiptDraft, type TextTxDraft } from "./supabase";
 
 /** Formats an amount in its own currency, e.g. ₩23,400 / Rp45.000 / $12.99. */
 export function money(n: number, currency: string, locale: string) {
@@ -214,4 +214,40 @@ export async function seedDemoData() {
 export async function clearDemoData() {
     await supabase.from("receipts").delete().eq("raw_text", "__demo__");
     await supabase.from("transactions").delete().like("note", `${DEMO}%`);
+    await supabase.from("transactions").delete().like("external_id", `${DEMO}%`);
+}
+
+type DemoEmail = { from: string; subject: string; text: string };
+
+function demoEmails(lang: "id" | "ko" | "en"): DemoEmail[] {
+    const d = daysAgo(0);
+    if (lang === "ko") return [
+        { from: "no-reply@coupang.com", subject: "[쿠팡] 주문이 완료되었습니다", text: `주문일: ${d}\n주문 상품: 서울우유 1L x2, 신라면 5입\n결제 금액: 18,900원\n결제 수단: 신한카드` },
+        { from: "billing@netflix.com", subject: "넷플릭스 결제 영수증", text: `${d} 월 구독료 17,000원이 결제되었습니다.\n감사합니다.` },
+        { from: "alert@kbbank.com", subject: "[KB국민] 입금 안내", text: `${d} 홍길동님 계좌로 800,000원이 입금되었습니다. (아르바이트 급여)` },
+    ];
+    if (lang === "id") return [
+        { from: "no-reply@tokopedia.com", subject: "Pembayaran berhasil", text: `Tanggal: ${d}\nPesanan: Sabun cuci 2 pcs\nTotal pembayaran: Rp45.000\nMetode: Transfer BCA` },
+        { from: "billing@netflix.com", subject: "Struk pembayaran Netflix", text: `Pembayaran langganan bulanan Rp186.000 berhasil pada ${d}.` },
+        { from: "alert@bca.co.id", subject: "Notifikasi transfer masuk", text: `Pada ${d} rekening Anda menerima transfer Rp800.000 (gaji part-time).` },
+    ];
+    return [
+        { from: "no-reply@amazon.com", subject: "Your order has been placed", text: `Order date: ${d}\nItems: USB-C cable x1\nOrder total: $12.99\nPaid with Visa` },
+        { from: "billing@netflix.com", subject: "Your Netflix payment receipt", text: `On ${d} we charged $15.49 for your monthly subscription.` },
+        { from: "alert@bank.com", subject: "Deposit received", text: `On ${d} a deposit of $800.00 was credited to your account (part-time pay).` },
+    ];
+}
+
+/** Sends a sample email through the real ingest pipeline (token → AI parse → save → push), skipping only Gmail. */
+export async function sendDemoEmail(token: string, lang: "id" | "ko" | "en") {
+    const list = demoEmails(lang);
+    const mail = list[Math.floor(Math.random() * list.length)];
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, source: "email", external_id: `${DEMO}${Date.now()}`, ...mail }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out?.error ?? `HTTP ${res.status}`);
+    return out.status as string;
 }
